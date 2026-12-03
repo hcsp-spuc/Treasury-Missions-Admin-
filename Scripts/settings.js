@@ -7,6 +7,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('profile-role').textContent     = user.role.charAt(0).toUpperCase() + user.role.slice(1);
   document.getElementById('profile-mission').textContent  = user.mission_code || 'N/A';
 
+  // The super admin account is managed in Union Admin (master copy) and synced here one-way.
+  // Changing it from Missions Admin would make the two copies differ, so it is read-only here.
+  const isSuperAdmin = user.role === 'superadmin';
+  const LOCKED_NOTE  = 'Super admin account settings are managed in Union Admin.';
+  if (isSuperAdmin) {
+    document.querySelectorAll('#edit-profile-form input, #edit-profile-form button, #change-password-form input, #change-password-form button')
+      .forEach(el => { el.disabled = true; });
+    ['profile-msg', 'pw-msg'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.className = 'settings-msg'; el.textContent = LOCKED_NOTE; }
+    });
+  }
+
   // ── Password eye toggles ─────────────────────────────────
   document.querySelectorAll('.toggle-password').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -26,6 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   profileForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isSuperAdmin) return;
     profileMsg.className  = 'settings-msg';
     profileMsg.textContent = '';
 
@@ -87,6 +101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   pwForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isSuperAdmin) return;
     pwMsg.className = 'settings-msg';
     pwMsg.textContent = '';
 
@@ -175,6 +190,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     statusLabel.textContent = enabled ? 'Enabled' : 'Disabled';
 
     actionsEl.innerHTML = '';
+    if (isSuperAdmin) {
+      const note = document.createElement('span');
+      note.className   = 'settings-msg';
+      note.textContent = LOCKED_NOTE;
+      actionsEl.appendChild(note);
+      return;
+    }
     if (enabled) {
       actionsEl.appendChild(makeBtn('View QR',      'btn-tfa-secondary', onViewQR));
       actionsEl.appendChild(makeBtn('Disable 2FA',  'btn-danger btn-sm',  onDisableClick));
